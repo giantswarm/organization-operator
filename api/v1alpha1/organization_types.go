@@ -146,7 +146,10 @@ type OrganizationStatus struct {
 	// Namespaces are the organization's namespaces, one for each capability
 	// that gives the organization a namespace. The operator of each
 	// capability writes its own entry: the kaas entry is Namespace. Read a
-	// capability's namespace from here; do not derive it from the name.
+	// capability's namespace from here; do not derive it from the name. The
+	// agentPlatform entry is the organization's private namespace on the Agent
+	// Platform. Its public namespace is not in this list: read it from
+	// capabilities.agentPlatform.publicNamespace.
 	// +optional
 	// +listType=map
 	// +listMapKey=capability
