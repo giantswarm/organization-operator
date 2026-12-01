@@ -255,6 +255,7 @@ var _ = ginkgo.Describe("Organization controller", func() {
 			agentPlatformStatus := &securityv1alpha1.AgentPlatformStatus{
 				SnapshotPrefix:      "s3://snapshots/shared",
 				LastAppliedRevision: "main@sha1:4fb1b22",
+				PublicNamespace:     "public-agents-shared",
 			}
 			conditions := []metav1.Condition{{
 				Type:               securityv1alpha1.AgentPlatformReady,
@@ -262,6 +263,10 @@ var _ = ginkgo.Describe("Organization controller", func() {
 				Reason:             "Reconciled",
 				LastTransitionTime: metav1.Now().Rfc3339Copy(),
 			}}
+			kaasNamespace := securityv1alpha1.OrganizationNamespace{
+				Name:       "org-shared",
+				Capability: securityv1alpha1.CapabilityKaaS,
+			}
 			// A client of its own, so the organization count of the other
 			// specs does not see this organization.
 			c := newClientBuilder().
@@ -274,23 +279,28 @@ var _ = ginkgo.Describe("Organization controller", func() {
 				Build()
 
 			// The Agent Platform's operator applies its status with a field
-			// manager of its own.
-			otherStatus, err := runtime.DefaultUnstructuredConverter.ToUnstructured(&securityv1alpha1.OrganizationStatus{
-				Namespaces: []securityv1alpha1.OrganizationNamespace{agentPlatformNamespace},
-				Capabilities: securityv1alpha1.OrganizationCapabilitiesStatus{
-					AgentPlatform: agentPlatformStatus,
-				},
-				Conditions: conditions,
-			})
-			gomega.Expect(err).NotTo(gomega.HaveOccurred())
-			other := &unstructured.Unstructured{Object: map[string]interface{}{"status": otherStatus}}
-			other.SetGroupVersionKind(securityv1alpha1.GroupVersion.WithKind("Organization"))
-			other.SetName(name)
-			gomega.Expect(c.Status().Apply(ctx, client.ApplyConfigurationFromUnstructured(other),
-				client.FieldOwner("agent-platform-operator"))).To(gomega.Succeed())
+			// manager of its own. Each apply carries every field that manager
+			// owns.
+			applyOtherStatus := func(status *securityv1alpha1.AgentPlatformStatus) {
+				otherStatus, err := runtime.DefaultUnstructuredConverter.ToUnstructured(&securityv1alpha1.OrganizationStatus{
+					Namespaces: []securityv1alpha1.OrganizationNamespace{agentPlatformNamespace},
+					Capabilities: securityv1alpha1.OrganizationCapabilitiesStatus{
+						AgentPlatform: status,
+					},
+					Conditions: conditions,
+				})
+				gomega.Expect(err).NotTo(gomega.HaveOccurred())
+				other := &unstructured.Unstructured{Object: map[string]interface{}{"status": otherStatus}}
+				other.SetGroupVersionKind(securityv1alpha1.GroupVersion.WithKind("Organization"))
+				other.SetName(name)
+				gomega.Expect(c.Status().Apply(ctx, client.ApplyConfigurationFromUnstructured(other),
+					client.FieldOwner("agent-platform-operator"))).To(gomega.Succeed())
+			}
+
+			applyOtherStatus(agentPlatformStatus)
 
 			reconciler := &OrganizationReconciler{Client: c, Scheme: c.Scheme()}
-			_, err = reconciler.Reconcile(ctx, reconcile.Request{
+			_, err := reconciler.Reconcile(ctx, reconcile.Request{
 				NamespacedName: types.NamespacedName{Name: name},
 			})
 			gomega.Expect(err).NotTo(gomega.HaveOccurred())
@@ -298,16 +308,19 @@ var _ = ginkgo.Describe("Organization controller", func() {
 			got := &securityv1alpha1.Organization{}
 			gomega.Expect(c.Get(ctx, client.ObjectKey{Name: name}, got)).To(gomega.Succeed())
 			gomega.Expect(got.Status.Namespace).To(gomega.Equal("org-shared"))
-			gomega.Expect(got.Status.Namespaces).To(gomega.ConsistOf(
-				agentPlatformNamespace,
-				securityv1alpha1.OrganizationNamespace{Name: "org-shared", Capability: securityv1alpha1.CapabilityKaaS},
-			))
+			gomega.Expect(got.Status.Namespaces).To(gomega.ConsistOf(agentPlatformNamespace, kaasNamespace))
 			gomega.Expect(got.Status.Capabilities.AgentPlatform).To(gomega.Equal(agentPlatformStatus))
 			// BeComparableTo compares times with time.Time.Equal: the round
 			// trip through JSON gives the time the Local location, which
 			// reflect.DeepEqual sees as a difference when TZ is UTC.
 			gomega.Expect(got.Status.Conditions).To(gomega.BeComparableTo(conditions))
 			gomega.Expect(got.Spec.Capabilities.AgentPlatform).To(gomega.Equal(agentPlatformSpec))
+
+			ginkgo.By("A later status write of the other writer keeps the kaas namespace")
+			applyOtherStatus(agentPlatformStatus)
+			gomega.Expect(c.Get(ctx, client.ObjectKey{Name: name}, got)).To(gomega.Succeed())
+			gomega.Expect(got.Status.Namespaces).To(gomega.ConsistOf(agentPlatformNamespace, kaasNamespace))
+			gomega.Expect(got.Status.Capabilities.AgentPlatform).To(gomega.Equal(agentPlatformStatus))
 		})
 	})
 

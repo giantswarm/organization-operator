@@ -245,6 +245,22 @@ type AgentPlatformStatus struct {
 	// can be found in that revision. Empty when no such revision was recorded.
 	// +optional
 	LastAppliedRevision string `json:"lastAppliedRevision,omitempty"`
+
+	// PublicNamespace is the name of the organization's public namespace, where
+	// the organization shares agents and MCP servers with every person on the
+	// installation. The Agent Platform's operator writes it in the same status
+	// write as the AgentPlatformReady condition; organization-operator does not
+	// write it. The organization's private namespace is the agentPlatform entry
+	// of status.namespaces.
+	//
+	// Read the public namespace from this field, then check that the namespace
+	// carries the labels agent-platform.giantswarm.io/organization (the
+	// organization's name), agent-platform.giantswarm.io/organization-uid (the
+	// organization's UID) and agent-platform.giantswarm.io/space: public. An
+	// empty field or a label that does not match means the public namespace is
+	// not ready. Never derive the name from the organization's name.
+	// +optional
+	PublicNamespace string `json:"publicNamespace,omitempty"`
 }
 
 //nolint:revive

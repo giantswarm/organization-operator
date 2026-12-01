@@ -384,6 +384,7 @@ func TestOrganizationCRDKeepsEveryGoField(t *testing.T) {
 				AgentPlatform: &securityv1alpha1.AgentPlatformStatus{
 					SnapshotPrefix:      "s3://snapshots/0b6f",
 					LastAppliedRevision: "main@sha1:4fb1b22",
+					PublicNamespace:     "public-agents-acme",
 				},
 			},
 			Conditions: []metav1.Condition{{
