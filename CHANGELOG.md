@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-01
+
 ### Added
 
 - `Organization` CRD: the optional `status.capabilities.agentPlatform.publicNamespace` holds the name of the organization's public namespace on the Agent Platform. The Agent Platform's operator writes it; organization-operator does not write it and keeps it when it writes its status. Readers take the name from this field and check the namespace's `agent-platform.giantswarm.io/organization`, `agent-platform.giantswarm.io/organization-uid` and `agent-platform.giantswarm.io/space: public` labels; they never derive it from the organization's name. The `agentPlatform` entry of `status.namespaces` stays the private namespace.
@@ -338,7 +340,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - First release.
 
-[Unreleased]: https://github.com/giantswarm/organization-operator/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/giantswarm/organization-operator/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/giantswarm/organization-operator/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/giantswarm/organization-operator/compare/v2.2.0-rc.1...v2.2.0
 [2.2.0-rc.1]: https://github.com/giantswarm/organization-operator/compare/v2.1.3...v2.2.0-rc.1
 [2.1.3]: https://github.com/giantswarm/organization-operator/compare/v2.1.2...v2.1.3
